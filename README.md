@@ -4,6 +4,8 @@
 
 **A professional, browser-based inventory and installation dashboard for Yitran NIC, DCU, and SEAL hardware.**
 
+[Live Demo](https://trek2terminal.github.io/Yitran-inventory-dashboard/)
+
 [Overview](#overview) · [Features](#key-features) · [Technology Stack](#technology-stack) · [Getting Started](#getting-started) · [Workbook Format](#excel-workbook-format) · [How It Works](#application-workflow) · [Problem and Solution](#problem-and-solution)
 
 </div>
