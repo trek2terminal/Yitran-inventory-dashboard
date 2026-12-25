@@ -187,6 +187,12 @@ main{padding-bottom:40px}
 .dropzone .dz-types{font-size:9.5px;color:var(--muted);margin-top:11px;letter-spacing:.05em;text-transform:uppercase}
 .privacy{display:flex;gap:6px;align-items:center;justify-content:center;margin-top:12px;color:var(--muted);font-size:10.5px}
 .privacy svg{width:12px;height:12px}
+.upload-actions{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-top:11px}
+.upload-actions .btn{min-width:145px}
+
+@media(max-width:600px){
+  .upload-actions{gap:7px}.upload-actions .btn{min-width:0;flex:1}
+}
 
 /* ---------- Loading overlay ---------- */
 .loading-overlay{
@@ -880,7 +886,13 @@ html[data-theme="dark"] .chart-card,html[data-theme="dark"] .filter-panel,html[d
             </svg>
             <div class="dz-main">Drag & drop the Excel file here</div>
             <div class="dz-sub">or click to browse from your computer</div>
-            <button class="btn btn-primary" id="browseBtn" type="button" style="margin-top:11px">Browse Excel File</button>
+            <div class="upload-actions">
+              <button class="btn btn-primary" id="browseBtn" type="button">Browse Excel File</button>
+              <button class="btn" id="viewDemoBtn" type="button">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                View demo dashboard
+              </button>
+            </div>
             <div class="dz-types">.XLSX or .XLS • Maximum 25 MB</div>
           </div>
 
@@ -1501,7 +1513,7 @@ async function handleFile(file){
   }
 }
 
-function enterDashboard(){
+function enterDashboard(showGuide=true){
   $("#emptyState").classList.add("hidden");
   $("#dashboard").classList.add("show");
   const filebar=$(".filebar");
@@ -1515,7 +1527,7 @@ function enterDashboard(){
   $("#pdfBtn").disabled=false;
   renderAll();
   state.filebarTimer=setTimeout(()=>filebar.classList.add("is-settled"),2800);
-  setTimeout(()=>startOnboarding("dashboard"),650);
+  if(showGuide) setTimeout(()=>startOnboarding("dashboard"),650);
 }
 
 function showEmptyState(){
@@ -2758,6 +2770,61 @@ function startReferenceDeploymentRotation(){
 }
 
 /* ==========================================================
+   SAMPLE WORKBOOK DATA
+   ========================================================== */
+const demoInventory={
+  NIC:{lots:[
+    {name:"NIC 1st Stock",received:1000,utilized:1000},
+    {name:"NIC 2nd Stock",received:5000,utilized:4988},
+    {name:"NIC 3rd Stock",received:5000,utilized:4997},
+    {name:"NIC 4th Stock",received:5000,utilized:3158}
+  ]},
+  DCU:{lots:[
+    {name:"DCU 1st Stock",received:100,utilized:96},
+    {name:"DCU 2nd Stock",received:550,utilized:183}
+  ]},
+  SEAL:{lots:[
+    {name:"SEAL 1st Stock",received:400,utilized:400},
+    {name:"SEAL 2nd Stock",received:1000,utilized:1000},
+    {name:"SEAL 3rd Stock",received:3000,utilized:3000},
+    {name:"SEAL 4th Stock",received:5000,utilized:5000},
+    {name:"SEAL 5th Stock",received:3000,utilized:3000},
+    {name:"SEAL 6th Stock",received:9000,utilized:9000},
+    {name:"SEAL 7th Stock",received:15000,utilized:9821}
+  ]}
+};
+
+function loadDemoDashboard(){
+  Object.keys(state.charts).forEach(destroyChart);
+  state.file={name:"Yitran Inventory Management.xlsx"};
+  state.loadedAt=new Date();
+  state.rows=Object.entries(demoInventory).flatMap(([item,section])=>section.lots.map(lot=>{
+    const remaining=lot.received-lot.utilized;
+    return {
+      item,
+      stock:lot.name,
+      received:lot.received,
+      utilized:lot.utilized,
+      remaining,
+      utilizationPercentage:safePct(lot.utilized,lot.received),
+      remainingPercentage:safePct(remaining,lot.received),
+      status:getStatus(lot.received,lot.utilized,remaining),
+      dataIssue:lot.utilized>lot.received || lot.received<0 || lot.utilized<0
+    };
+  }));
+  state.warnings=[];
+  setRefreshGuard(true);
+  state.tab="NIC";
+  state.dashboardPage=2;
+  state.filters={ NIC:{stock:"all",status:"all",search:""}, DCU:{stock:"all",status:"all",search:""}, SEAL:{stock:"all",status:"all",search:""} };
+  state.sort={ NIC:{key:"remaining",dir:"desc"}, DCU:{key:"remaining",dir:"desc"}, SEAL:{key:"remaining",dir:"desc"} };
+  state.page={ NIC:1, DCU:1, SEAL:1 };
+  state.pageSize={ NIC:10, DCU:10, SEAL:10 };
+  enterDashboard(false);
+  toast("Demo dashboard ready","Explore the Yitran workbook data, then upload your own file whenever you're ready.","success",5000);
+}
+
+/* ==========================================================
    GLOBAL EVENTS
    ========================================================== */
 $("#fileInput").addEventListener("change",e=>{
@@ -2766,6 +2833,7 @@ $("#fileInput").addEventListener("change",e=>{
   e.target.value="";
 });
 $("#browseBtn").addEventListener("click",e=>{e.stopPropagation();$("#fileInput").click()});
+$("#viewDemoBtn").addEventListener("click",e=>{e.stopPropagation();loadDemoDashboard()});
 $("#dropzone").addEventListener("click",e=>{
   if(e.target.closest("button")) return;
   $("#fileInput").click();
